@@ -19,7 +19,7 @@ Unity上でWebCamまたは動画の単眼相対DepthをGPU推論し、実写へ�
 | Metric Depth／カメラ校正 | 未実装 |
 | DeckLink | 未実装 |
 
-manifestのバージョンは`0.1.0`ですが、このworking treeには[CHANGELOGのUnreleased変更](Packages/com.mizotake.realtime-depth/CHANGELOG.md)が含まれます。Git tag、公開release、公開remoteは、このREADME作成時点では存在しません。
+manifestのバージョンは`0.1.0`ですが、この開発スナップショットには[CHANGELOGのUnreleased変更](Packages/com.mizotake.realtime-depth/CHANGELOG.md)が含まれます。まだ対応するGit tagやGitHub Releaseは作成していないため、下記のUPM URLはバージョン固定ではなくGitHubのデフォルトbranchを参照します。
 
 ## 必要環境
 
@@ -51,13 +51,25 @@ UPM本体のmanifestはURPへ直接依存していません。サンプルを別
 <clone先>/Packages/com.mizotake.realtime-depth/package.json
 ```
 
-### 公開remote設定後にGit URLから追加する
+### Git URLからUPMパッケージとして追加する
 
-Git remoteを公開した後は、cloneまたはPackage Managerの`Add package from git URL...`で取得できます。現在はremoteが設定されていないため、実在するURLとしては記載していません。
+ONNXモデルはGit LFSで管理しているため、Unityを起動する前にGitとGit LFSをインストールし、`git lfs install`を1回実行してください。
+
+1. Unityで`Window > Package Management > Package Manager`を開きます。
+2. `+`メニューから`Install package from git URL...`を選びます。
+3. 次のURLを貼り付けて`Install`を選びます。
 
 ```text
-https://github.com/<OWNER>/<REPOSITORY>.git?path=/Packages/com.mizotake.realtime-depth
+https://github.com/MizoTake/UnityRealtimeDepth.git?path=/Packages/com.mizotake.realtime-depth
 ```
+
+`Packages/manifest.json`を直接編集する場合は、`dependencies`に次を追加します。
+
+```json
+"com.mizotake.realtime-depth": "https://github.com/MizoTake/UnityRealtimeDepth.git?path=/Packages/com.mizotake.realtime-depth"
+```
+
+このURLでインストールするには、対象branchとGit LFS objectがGitHubへpush済みである必要があります。再現可能な配布には、バージョン確定後に`?path=/Packages/com.mizotake.realtime-depth#<tag-or-commit>`のように実在するtagまたはcommitを固定してください。パッケージのImport後はPackage Managerの`Samples`から必要なサンプルをImportできます。サンプルには別途URPの導入とURP Assetの設定が必要です。
 
 ## サンプル
 
