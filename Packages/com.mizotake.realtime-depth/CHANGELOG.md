@@ -14,6 +14,7 @@
 - Replaced fixed-weight temporal depth blending with a four-sample-count-capped running mean, per-pixel sample counts, motion/stall resets, and one-frame isolated far-depth outlier rejection.
 - Added depth-discontinuity-resistant normals and a white HDR emitter core with a wider colored halo.
 - Reduced the default screen-space visibility ray steps from 10 to 6 and added early termination for fully blocked rays.
+- Added the complete Apache-2.0 license text and explicit modification notice for the bundled Depth Anything V2 Small ONNX derivative.
 
 ## [0.1.0] - 2026-08-18
 

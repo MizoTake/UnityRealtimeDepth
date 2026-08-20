@@ -156,11 +156,11 @@ PlayModeは隔離したbatch projectでのAPI／Shaderテストであり、通�
 ## ライセンス
 
 - パッケージコード: MIT License
-- 同梱モデル: Depth Anything V2 Small、Apache License 2.0
+- 同梱した改変ONNX: Depth Anything V2 Small派生物、Apache License 2.0
 - Unity AI Inference: Unity package terms
 - 非WebCamサンプルplate: このサンプル用に生成した画像
 
-ONNXの出典、profile、SHA-256は[Third Party Notices](Packages/com.mizotake.realtime-depth/Third%20Party%20Notices.md)を参照してください。ONNXファイルは約99.1 MBのためGit LFSで管理します。
+ONNXの出典、変更内容、profile、SHA-256、同梱Apache-2.0本文は[Third Party Notices](Packages/com.mizotake.realtime-depth/Third%20Party%20Notices.md)を参照してください。ONNXファイルは約99.1 MBのためGit LFSで管理します。
 
 ## リポジトリ構成
 
