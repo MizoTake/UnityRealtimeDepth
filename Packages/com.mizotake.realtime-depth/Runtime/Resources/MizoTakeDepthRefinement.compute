@@ -1,0 +1,107 @@
+#pragma kernel KRefine
+#pragma target 5.0
+
+Texture2D<float> _InputDepth;
+Texture2D<float4> _CurrentColor;
+Texture2D<float> _HistoryDepth;
+Texture2D<float4> _HistoryColor;
+Texture2D<float2> _HistoryState;
+SamplerState sampler_linear_clamp;
+RWTexture2D<float> _OutputDepth;
+RWTexture2D<float2> _OutputState;
+
+int _OutputWidth;
+int _OutputHeight;
+int _HistoryValid;
+int _MaximumAccumulationFrames;
+int _OutlierHoldFrames;
+float2 _InputDepthTexelSize;
+float4 _DepthUvScaleOffset;
+float _SpatialSigma;
+float _ColorSigma;
+float _DepthSigma;
+float _HistoryColorThreshold;
+float _HistoryDepthThreshold;
+
+[numthreads(8, 8, 1)]
+void KRefine(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    if (dispatchThreadId.x >= (uint)_OutputWidth || dispatchThreadId.y >= (uint)_OutputHeight)
+    {
+        return;
+    }
+
+    float2 uv = (float2(dispatchThreadId.xy) + 0.5) / float2(_OutputWidth, _OutputHeight);
+    float2 depthUv = uv * _DepthUvScaleOffset.xy + _DepthUvScaleOffset.zw;
+    float2 guideTexelSize = _InputDepthTexelSize / max(_DepthUvScaleOffset.xy, 0.00001.xx);
+    float3 guide = _CurrentColor.SampleLevel(sampler_linear_clamp, uv, 0.0).rgb;
+    float centerDepth = _InputDepth.SampleLevel(sampler_linear_clamp, depthUv, 0.0);
+    float historyDepth = _HistoryValid != 0 ? _HistoryDepth.SampleLevel(sampler_linear_clamp, uv, 0.0) : 0.0;
+    float weightedDepth = 0.0;
+    float totalWeight = 0.0;
+    float neighborHistorySupport = 0.0;
+    float neighborCount = 0.0;
+    [unroll]
+    for (int offsetY = -1; offsetY <= 1; offsetY++)
+    {
+        [unroll]
+        for (int offsetX = -1; offsetX <= 1; offsetX++)
+        {
+            float2 unclampedSampleDepthUv = depthUv + float2(offsetX, offsetY) * _InputDepthTexelSize;
+            float2 sampleDepthUv = saturate(unclampedSampleDepthUv);
+            float2 sampleGuideUv = saturate(uv + float2(offsetX, offsetY) * guideTexelSize);
+            float sampleDepth = _InputDepth.SampleLevel(sampler_linear_clamp, sampleDepthUv, 0.0);
+            float3 sampleGuide = _CurrentColor.SampleLevel(sampler_linear_clamp, sampleGuideUv, 0.0).rgb;
+            float spatialWeight = exp2(-dot(float2(offsetX, offsetY), float2(offsetX, offsetY)) * _SpatialSigma);
+            float colorWeight = exp2(-dot(sampleGuide - guide, sampleGuide - guide) * _ColorSigma);
+            float depthWeight = exp2(-abs(sampleDepth - centerDepth) * _DepthSigma);
+            float weight = spatialWeight * colorWeight * depthWeight;
+            weightedDepth += sampleDepth * weight;
+            totalWeight += weight;
+            bool isNeighbor = offsetX != 0 || offsetY != 0;
+            bool isInsideDepth = all(unclampedSampleDepthUv >= 0.0) && all(unclampedSampleDepthUv <= 1.0);
+            if (_HistoryValid != 0 && isNeighbor && isInsideDepth)
+            {
+                float neighborHistoryDifference = abs(sampleDepth - historyDepth);
+                neighborHistorySupport += 1.0 - smoothstep(_HistoryDepthThreshold, _HistoryDepthThreshold * 2.0, neighborHistoryDifference);
+                neighborCount += 1.0;
+            }
+        }
+    }
+
+    float refinedDepth = weightedDepth / max(totalWeight, 0.00001);
+    float2 outputState = float2(1.0, 0.0);
+    if (_HistoryValid != 0)
+    {
+        float3 historyColor = _HistoryColor.SampleLevel(sampler_linear_clamp, uv, 0.0).rgb;
+        float2 historyState = _HistoryState.Load(int3(dispatchThreadId.xy, 0));
+        float colorDifference = length(guide - historyColor);
+        float depthDifference = abs(refinedDepth - historyDepth);
+        float colorAcceptance = 1.0 - smoothstep(_HistoryColorThreshold, _HistoryColorThreshold * 2.0, colorDifference);
+        float depthAcceptance = 1.0 - smoothstep(_HistoryDepthThreshold, _HistoryDepthThreshold * 2.0, depthDifference);
+        float maximumCount = max((float)_MaximumAccumulationFrames, 1.0);
+        float historyCount = clamp(historyState.x, 1.0, maximumCount);
+        float accumulationAcceptance = saturate(colorAcceptance * depthAcceptance);
+        float availableHistoryCount = min(historyCount, max(maximumCount - 1.0, 0.0));
+        float acceptedHistoryCount = availableHistoryCount * accumulationAcceptance;
+        float accumulatedCount = acceptedHistoryCount + 1.0;
+        float accumulatedDepth = (historyDepth * acceptedHistoryCount + refinedDepth) / accumulatedCount;
+        float neighborHistoryAcceptance = neighborHistorySupport / max(neighborCount, 1.0);
+        float farOutlier = refinedDepth < historyDepth ? 1.0 : 0.0;
+        float isolatedOutlierConfidence = saturate(colorAcceptance * (1.0 - depthAcceptance) * neighborHistoryAcceptance * farOutlier);
+        bool mayHoldOutlier = isolatedOutlierConfidence > 0.5 && historyCount >= 2.0 && historyState.y < (float)_OutlierHoldFrames;
+        if (mayHoldOutlier)
+        {
+            refinedDepth = historyDepth;
+            outputState = float2(historyCount, historyState.y + 1.0);
+        }
+        else
+        {
+            refinedDepth = accumulatedDepth;
+            outputState = float2(accumulatedCount, 0.0);
+        }
+    }
+
+    _OutputDepth[dispatchThreadId.xy] = saturate(refinedDepth);
+    _OutputState[dispatchThreadId.xy] = outputState;
+}

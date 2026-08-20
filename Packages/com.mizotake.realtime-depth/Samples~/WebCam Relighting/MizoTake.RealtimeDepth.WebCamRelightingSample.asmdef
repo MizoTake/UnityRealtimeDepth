@@ -1,0 +1,16 @@
+{
+  "name": "MizoTake.RealtimeDepth.WebCamRelightingSample",
+  "rootNamespace": "MizoTake.RealtimeDepth.Samples.WebCam",
+  "references": [
+    "MizoTake.RealtimeDepth.Runtime"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

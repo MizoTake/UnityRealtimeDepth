@@ -1,0 +1,19 @@
+{
+  "name": "MizoTake.RealtimeDepth.RuntimeTests",
+  "rootNamespace": "MizoTake.RealtimeDepth.Tests",
+  "references": [
+    "MizoTake.RealtimeDepth.Runtime"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

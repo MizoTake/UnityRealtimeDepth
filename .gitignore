@@ -1,0 +1,42 @@
+# Unity generated directories
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+
+# IDE generated files
+.vs/
+.idea/
+.vscode/
+*.csproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.opendb
+*.VC.db
+
+# Unity and platform artifacts
+sysinfo.txt
+*.apk
+*.aab
+*.unitypackage
+*.app
+*.ipa
+*.pdb
+*.mdb
+*.tmp
+*.bak
+*.swp
+*.orig
+.DS_Store
+Thumbs.db
+

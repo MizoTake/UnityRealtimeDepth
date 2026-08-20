@@ -1,0 +1,16 @@
+{
+  "name": "MizoTake.RealtimeDepth.Runtime",
+  "rootNamespace": "MizoTake.RealtimeDepth",
+  "references": [
+    "Unity.InferenceEngine"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

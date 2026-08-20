@@ -1,0 +1,32 @@
+{
+  "name": "com.mizotake.realtime-depth",
+  "version": "0.1.0",
+  "displayName": "MizoTake Realtime Depth",
+  "description": "GPU-first realtime AI relative depth, synchronized WebCam compositing, and depth-aware light injection for Unity.",
+  "unity": "6000.0",
+  "license": "MIT",
+  "author": {
+    "name": "MizoTake"
+  },
+  "dependencies": {
+    "com.unity.ai.inference": "2.6.1"
+  },
+  "keywords": [
+    "depth",
+    "relighting",
+    "realtime",
+    "gpu"
+  ],
+  "samples": [
+    {
+      "displayName": "CG and Live Action Relighting",
+      "description": "Requires URP. A single CG point light affects both CG geometry and a live-action plate.",
+      "path": "Samples~/CG and Live Action Relighting"
+    },
+    {
+      "displayName": "WebCam Relighting",
+      "description": "Requires URP and a WebCam. Depth Anything V2 Small, synchronized color/depth frames, screen-space light visibility, and per-pixel virtual-light occlusion.",
+      "path": "Samples~/WebCam Relighting"
+    }
+  ]
+}

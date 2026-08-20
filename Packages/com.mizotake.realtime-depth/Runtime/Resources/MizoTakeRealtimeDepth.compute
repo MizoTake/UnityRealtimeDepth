@@ -1,0 +1,117 @@
+#pragma kernel KEstimateDepth
+#pragma kernel KStabilizeDepth
+#pragma kernel KGenerateNormals
+#pragma kernel KRelight
+
+Texture2D<float4> _SourceTexture;
+SamplerState sampler_SourceTexture;
+RWTexture2D<float> _RawDepthTexture;
+Texture2D<float> _RawDepthReadTexture;
+Texture2D<float> _HistoryDepthTexture;
+RWTexture2D<float> _DepthTexture;
+RWTexture2D<float4> _NormalTexture;
+Texture2D<float> _DepthReadTexture;
+Texture2D<float4> _NormalReadTexture;
+RWTexture2D<float4> _RelitTexture;
+float4 _OutputSize;
+float4 _SourceUv;
+int _HistoryValid;
+float _TemporalResponse;
+float _NormalStrength;
+float4 _LightViewportPosition;
+float4 _LightColor;
+float _LightIntensity;
+float _LightRadius;
+float _LightWrap;
+float _Ambient;
+float _DepthScale;
+
+float2 PixelUv(uint2 id)
+{
+    return (float2(id) + 0.5) * _OutputSize.zw;
+}
+
+float ReadRawDepth(int2 pixel)
+{
+    int2 size = int2(_OutputSize.xy);
+    return _RawDepthReadTexture.Load(int3(clamp(pixel, int2(0, 0), size - 1), 0));
+}
+
+float ReadStabilizedDepth(int2 pixel)
+{
+    int2 size = int2(_OutputSize.xy);
+    return _DepthReadTexture.Load(int3(clamp(pixel, int2(0, 0), size - 1), 0));
+}
+
+[numthreads(8, 8, 1)]
+void KEstimateDepth(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= uint2(_OutputSize.xy)))
+    {
+        return;
+    }
+
+    float2 outputUv = PixelUv(id.xy);
+    float2 sourceUv = _SourceUv.xy + outputUv * _SourceUv.zw;
+    float3 color = _SourceTexture.SampleLevel(sampler_SourceTexture, sourceUv, 0).rgb;
+    float luminance = dot(color, float3(0.2126, 0.7152, 0.0722));
+    float verticalPrior = smoothstep(0.0, 1.0, outputUv.y);
+    float chromaEdge = max(max(color.r, color.g), color.b) - min(min(color.r, color.g), color.b);
+    float approximateRelativeDepth = saturate(verticalPrior * 0.62 + (1.0 - luminance) * 0.28 + chromaEdge * 0.10);
+    _RawDepthTexture[id.xy] = approximateRelativeDepth;
+}
+
+[numthreads(8, 8, 1)]
+void KStabilizeDepth(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= uint2(_OutputSize.xy)))
+    {
+        return;
+    }
+
+    int2 pixel = int2(id.xy);
+    float raw = ReadRawDepth(pixel);
+    float previous = _HistoryDepthTexture.Load(int3(pixel, 0));
+    float depth = _HistoryValid != 0 ? lerp(raw, previous, _TemporalResponse) : raw;
+    _DepthTexture[pixel] = depth;
+}
+
+[numthreads(8, 8, 1)]
+void KGenerateNormals(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= uint2(_OutputSize.xy)))
+    {
+        return;
+    }
+
+    int2 pixel = int2(id.xy);
+    float left = ReadStabilizedDepth(pixel + int2(-1, 0));
+    float right = ReadStabilizedDepth(pixel + int2(1, 0));
+    float down = ReadStabilizedDepth(pixel + int2(0, -1));
+    float up = ReadStabilizedDepth(pixel + int2(0, 1));
+    float3 normal = normalize(float3((left - right) * _NormalStrength, (down - up) * _NormalStrength, 2.0 * max(_OutputSize.z, _OutputSize.w)));
+    _NormalTexture[pixel] = float4(normal * 0.5 + 0.5, 1.0);
+}
+
+[numthreads(8, 8, 1)]
+void KRelight(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= uint2(_OutputSize.xy)))
+    {
+        return;
+    }
+
+    float2 uv = PixelUv(id.xy);
+    float2 sourceUv = _SourceUv.xy + uv * _SourceUv.zw;
+    float4 source = _SourceTexture.SampleLevel(sampler_SourceTexture, sourceUv, 0);
+    float depth = _DepthReadTexture.SampleLevel(sampler_SourceTexture, uv, 0);
+    float3 normal = normalize(_NormalReadTexture.SampleLevel(sampler_SourceTexture, uv, 0).xyz * 2.0 - 1.0);
+    float3 surfacePosition = float3(uv, depth * _DepthScale);
+    float3 toLight = _LightViewportPosition.xyz - surfacePosition;
+    float distanceToLight = length(toLight);
+    float3 lightDirection = toLight / max(distanceToLight, 0.0001);
+    float diffuse = saturate((dot(normal, lightDirection) + _LightWrap) / (1.0 + _LightWrap));
+    float attenuation = pow(saturate(1.0 - distanceToLight / max(_LightRadius, 0.0001)), 2.0);
+    float3 relit = source.rgb * (_Ambient + diffuse * attenuation * _LightIntensity * _LightColor.rgb);
+    _RelitTexture[id.xy] = float4(max(relit, 0.0), source.a);
+}

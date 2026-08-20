@@ -1,0 +1,16 @@
+{
+  "name": "MizoTake.RealtimeDepth.RelightingSample",
+  "rootNamespace": "MizoTake.RealtimeDepth.Samples",
+  "references": [
+    "MizoTake.RealtimeDepth.Runtime"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
